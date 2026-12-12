@@ -1,0 +1,28 @@
+{
+  "generated_at": "2026-12-12T14:05:27.553267+00:00",
+  "measurement": "live_api_smoke_not_microphone_evaluation",
+  "models": {
+    "llm": "openai/gpt-4.1-mini",
+    "stt": "openai/gpt-4o-mini-transcribe",
+    "tts": "google/gemini-2.5-flash-tts"
+  },
+  "providers": {
+    "llm": "openrouter",
+    "stt": "openrouter",
+    "tts": "openrouter"
+  },
+  "llm": [],
+  "tts": {
+    "ok": true,
+    "pcm_bytes": 127246,
+    "first_audio_seconds_including_connect": 4.372,
+    "sample_rate": 24000,
+    "provider": "openrouter"
+  },
+  "stt": {
+    "ok": true,
+    "text": "Chào mình, mình là trợ giảng VoiceChat.",
+    "input": "synthetic_tts_audio_not_human_microphone",
+    "elapsed_seconds": 2.047
+  }
+}

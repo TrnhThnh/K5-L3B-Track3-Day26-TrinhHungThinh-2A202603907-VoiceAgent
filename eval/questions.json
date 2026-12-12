@@ -1,12 +1,130 @@
 [
-  {"question": "voice agent là cái gì vậy", "expect": "Voice agent là gì?"},
-  {"question": "pipeline cascade hoạt động ra sao", "expect": "Pipeline cascade STT LLM TTS hoạt động như thế nào?"},
-  {"question": "STT là gì", "expect": "Speech-to-Text STT là gì?"},
-  {"question": "tổng hợp giọng nói text to speech", "expect": "Text-to-Speech TTS là gì?"},
-  {"question": "VAD dùng để làm gì", "expect": "VAD phát hiện giọng nói là gì?"},
-  {"question": "do tre cua voice agent", "expect": "Độ trễ latency trong voice agent là gì?"},
-  {"question": "cách giảm độ trễ cho bot", "expect": "Làm sao để giảm độ trễ?"},
-  {"question": "ngắt lời bot khi nó đang nói", "expect": "Barge-in hay ngắt lời là gì?"},
-  {"question": "giá vàng hôm nay bao nhiêu", "expect": null},
-  {"question": "thời tiết Hà Nội ngày mai", "expect": null}
+  {
+    "question": "lab nay can xay dung san pham gi",
+    "expect": "Mục tiêu bài thực hành Day 26 là gì?"
+  },
+  {
+    "question": "nhom duoc may nguoi",
+    "expect": "Làm cá nhân hay nhóm và nhóm có mấy người?"
+  },
+  {
+    "question": "phien ban Python nao duoc ho tro",
+    "expect": "Cần chuẩn bị Python trình duyệt và API key nào?"
+  },
+  {
+    "question": "cai dependency bang lenh gi",
+    "expect": "Cài đặt môi trường và dependency bằng lệnh nào?"
+  },
+  {
+    "question": "mo giao dien bot o dia chi nao",
+    "expect": "Chạy bot và mở giao diện trình duyệt ở đâu?"
+  },
+  {
+    "question": "kiem tra API key bang lenh nao",
+    "expect": "Kiểm tra cấu hình và API key như thế nào?"
+  },
+  {
+    "question": "CP1 can hoi thu may cau",
+    "expect": "CP1 baseline cần làm những gì?"
+  },
+  {
+    "question": "CP2 knowledge base toi thieu may muc",
+    "expect": "CP2 knowledge base cần tối thiểu bao nhiêu mục và định dạng gì?"
+  },
+  {
+    "question": "CP3 eval can may cau ngoai pham vi",
+    "expect": "CP3 bộ eval cần bao nhiêu câu và bao nhiêu câu ngoài phạm vi?"
+  },
+  {
+    "question": "retrieval accuracy phai dat bao nhieu",
+    "expect": "Retrieval accuracy tối thiểu bao nhiêu và chạy đánh giá thế nào?"
+  },
+  {
+    "question": "CP4 tuning phai thu may cau hinh",
+    "expect": "CP4 tuning cần thử bao nhiêu cấu hình và đo những gì?"
+  },
+  {
+    "question": "latency tinh tu luc nao den luc nao",
+    "expect": "Độ trễ latency được tính từ thời điểm nào?"
+  },
+  {
+    "question": "toi ngap ngung thi bot cat ngang",
+    "expect": "Bot cắt ngang khi ngập ngừng thì chỉnh VAD thế nào?"
+  },
+  {
+    "question": "bat tat barge in bang bien gi",
+    "expect": "Cho phép ngắt lời barge-in bật tắt bằng biến nào?"
+  },
+  {
+    "question": "tim kiem khong thay cau trong tai lieu",
+    "expect": "Tìm kiếm không thấy câu trong tài liệu thì sửa thế nào?"
+  },
+  {
+    "question": "CP5 danh gia giong noi ghi vao file nao",
+    "expect": "CP5 đánh giá giọng nói cần ghi kết quả ở đâu?"
+  },
+  {
+    "question": "video demo can nhung tinh huong gi",
+    "expect": "Video demo dài bao lâu và phải có tình huống nào?"
+  },
+  {
+    "question": "ten repo ca nhan dat nhu the nao",
+    "expect": "Đặt tên repo cá nhân và nhóm theo mẫu nào?"
+  },
+  {
+    "question": "lam nhom moi thanh vien co can nop LMS",
+    "expect": "Nộp bài ở đâu và mỗi thành viên có cần nộp LMS không?"
+  },
+  {
+    "question": "deadline duoc gia han toi da bao lau",
+    "expect": "Hạn nộp deadline và gia hạn được quy định thế nào?"
+  },
+  {
+    "question": "truoc khi nop can chay nhung kiem tra nao",
+    "expect": "Trước khi nộp cần chạy các kiểm tra nào?"
+  },
+  {
+    "question": "bonus toi da duoc may diem",
+    "expect": "Thang điểm bắt buộc và bonus tối đa là bao nhiêu?"
+  },
+  {
+    "question": "bai nang cao co nhung lua chon nao",
+    "expect": "Các lựa chọn bài nâng cao bonus gồm những gì?"
+  },
+  {
+    "question": "dung AI co phai khai bao khong",
+    "expect": "Có được dùng AI và có được tự tạo số liệu không?"
+  },
+  {
+    "question": "co duoc commit file env va API key",
+    "expect": "API key file env audio và transcript có được commit không?"
+  },
+  {
+    "question": "loi 429 la sao",
+    "expect": "Lỗi API 401 429 hoặc timeout phải xử lý ra sao?"
+  },
+  {
+    "question": "gia vang hom nay bao nhieu",
+    "expect": null
+  },
+  {
+    "question": "thoi tiet Ha Noi ngay mai",
+    "expect": null
+  },
+  {
+    "question": "dang ky kham benh o dau",
+    "expect": null
+  },
+  {
+    "question": "mua ve may bay di Da Nang",
+    "expect": null
+  },
+  {
+    "question": "ket qua bong da toi qua",
+    "expect": null
+  },
+  {
+    "question": "diem chuan nganh y nam nay",
+    "expect": null
+  }
 ]

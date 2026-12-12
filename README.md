@@ -1,5 +1,30 @@
 # Day 26 — Multimodal 2: Voice Agent hỏi đáp
 
+## Bản triển khai trong repo này: Trợ giảng Voice Lab
+
+Domain đã chọn là hỗ trợ học viên lab Day 26, dùng chính tài liệu quy định trong repo làm
+nguồn. Có 26 mục FAQ, 32 câu eval (6 ngoài phạm vi), cấu hình retrieval đạt 32/32 trên bộ dev.
+Hai bonus đã triển khai: tool giờ Việt Nam và ghi latency tự động theo lượt.
+
+Cấu hình hiện tại dùng **OpenRouter cho cả LLM, STT và TTS**, chỉ cần OPENROUTER_API_KEY.
+Model: openai/gpt-4.1-mini, openai/gpt-4o-mini-transcribe và google/gemini-2.5-flash-tts
+(giọng Kore). Xem [hướng dẫn OpenRouter](docs/OPENROUTER.md).
+
+```powershell
+voice-agent run --profile balanced
+voice-agent clock
+voice-agent benchmark
+voice-agent latency "logs/transcript-*.jsonl"
+```
+
+Bản này mở rộng submission-check để kiểm tra cả report/voice-evaluation.csv và
+report/voice-tuning.json: chưa có phiên đo thật thì hai mục này vẫn báo chưa đạt.
+
+Xem [kiến trúc](ARCHITECTURE.md), [kết quả kiểm chứng](docs/EVALUATION.md),
+[quy trình đo và demo](docs/DEMO.md), [báo cáo](report/README.md).
+UI server và kiểm thử offline đã chạy; đánh giá bằng micro, tuning voice và link video
+còn cần thực hiện thực tế. Các phần dưới là hướng dẫn lab gốc.
+
 Track 3A / 3B · Voice model & agent
 
 | | |
@@ -75,7 +100,7 @@ sequenceDiagram
 
 ## 1. Cài đặt (≈ 5 phút)
 
-Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenAI API key**.
+Yêu cầu Python 3.11–3.14, trình duyệt Chrome/Edge có micro, và **một OpenRouter API key**.
 
 macOS / Linux (bash):
 
@@ -101,7 +126,8 @@ Copy-Item .env.example .env
 
 Nếu PowerShell chặn `Activate.ps1`, chạy `Set-ExecutionPolicy -Scope Process RemoteSigned` rồi kích hoạt lại.
 
-Mở `.env`, thay `OPENAI_API_KEY=sk-replace_me` bằng key thật. Các giá trị khác giữ mặc định.
+Mở `.env`, thay `OPENROUTER_API_KEY=sk-replace_me` bằng key OpenRouter thật. Các giá trị khác
+giữ theo `.env.example`. Không đặt key OpenRouter vào OPENAI_API_KEY.
 
 Kiểm tra:
 
@@ -135,9 +161,9 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | --- | --- | --- |
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
-| LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
-| TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
+| LLM | `LLM_PROVIDER` (`openrouter`/`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | OpenRouter dùng endpoint cố định https://openrouter.ai/api/v1; LLM_BASE_URL dành cho endpoint OpenAI tùy chỉnh |
+| STT | `STT_PROVIDER` (`openrouter`/`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
+| TTS | `TTS_PROVIDER` (`openrouter`/`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | OpenRouter hiện hỗ trợ Gemini TTS, tốc độ 1.0 |
 | Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
 
 Cách chỉnh từng tham số và trade-off: [`docs/02-tuning.md`](docs/02-tuning.md).

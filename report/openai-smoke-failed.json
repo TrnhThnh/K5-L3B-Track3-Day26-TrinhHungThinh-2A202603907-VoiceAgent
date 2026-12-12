@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-12T13:49:08.591080+00:00",
+  "measurement": "live_api_smoke_not_microphone_evaluation",
+  "models": {
+    "llm": "gpt-4.1-mini",
+    "stt": "gpt-4o-transcribe",
+    "tts": "gpt-realtime-2.1-mini"
+  },
+  "llm": [
+    {
+      "question": "CP2 knowledge base tối thiểu mấy mục?",
+      "ok": false,
+      "error_type": "RateLimitError",
+      "status_code": 429,
+      "code": "credit_balance_exhausted"
+    }
+  ],
+  "tts": {
+    "ok": false,
+    "skipped": "llm_rate_limit_or_quota"
+  },
+  "stt": {
+    "ok": false,
+    "skipped": "no_tts_audio"
+  }
+}

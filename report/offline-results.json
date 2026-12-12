@@ -1,0 +1,89 @@
+{
+  "generated_at": "2026-12-12T13:57:11.861424+00:00",
+  "python": "3.11.0",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "measurement": "offline_retrieval_only",
+  "repetitions": 20,
+  "kb_entries": 26,
+  "configurations": [
+    {
+      "kb_min_score": 0.2,
+      "accuracy": 0.96875,
+      "passed": 31,
+      "total": 32,
+      "out_of_scope_correct": 5,
+      "out_of_scope_total": 6,
+      "retrieval_mean_ms_per_question": 0.0214,
+      "failures": [
+        {
+          "question": "ket qua bong da toi qua",
+          "expected": null,
+          "got": "CP5 đánh giá giọng nói cần ghi kết quả ở đâu?"
+        }
+      ]
+    },
+    {
+      "kb_min_score": 0.35,
+      "accuracy": 1.0,
+      "passed": 32,
+      "total": 32,
+      "out_of_scope_correct": 6,
+      "out_of_scope_total": 6,
+      "retrieval_mean_ms_per_question": 0.0211,
+      "failures": []
+    },
+    {
+      "kb_min_score": 0.5,
+      "accuracy": 0.84375,
+      "passed": 27,
+      "total": 32,
+      "out_of_scope_correct": 6,
+      "out_of_scope_total": 6,
+      "retrieval_mean_ms_per_question": 0.0202,
+      "failures": [
+        {
+          "question": "lab nay can xay dung san pham gi",
+          "expected": "Mục tiêu bài thực hành Day 26 là gì?",
+          "got": null
+        },
+        {
+          "question": "kiem tra API key bang lenh nao",
+          "expected": "Kiểm tra cấu hình và API key như thế nào?",
+          "got": null
+        },
+        {
+          "question": "CP1 can hoi thu may cau",
+          "expected": "CP1 baseline cần làm những gì?",
+          "got": null
+        },
+        {
+          "question": "retrieval accuracy phai dat bao nhieu",
+          "expected": "Retrieval accuracy tối thiểu bao nhiêu và chạy đánh giá thế nào?",
+          "got": null
+        },
+        {
+          "question": "CP4 tuning phai thu may cau hinh",
+          "expected": "CP4 tuning cần thử bao nhiêu cấu hình và đo những gì?",
+          "got": null
+        }
+      ]
+    }
+  ],
+  "starter_baseline": {
+    "accuracy": 1.0,
+    "total": 10,
+    "note": "Different domain and cases; not a before/after accuracy comparison."
+  },
+  "bonus_clock": {
+    "live_checks_passed": 5,
+    "total": 5,
+    "baseline_registered_tools": [
+      "search_knowledge"
+    ],
+    "new_registered_tools": [
+      "search_knowledge",
+      "get_current_time"
+    ],
+    "note": "Direct tool checks, not an LLM routing or voice evaluation."
+  }
+}

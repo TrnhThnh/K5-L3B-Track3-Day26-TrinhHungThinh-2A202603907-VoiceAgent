@@ -48,10 +48,12 @@ def knowledge_tool_schema():
     )
 
 
-def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
+def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig, audit=None):
     async def handler(params) -> None:
         query = str(params.arguments.get("query", ""))
         result = search_knowledge(kb, cfg, query)
+        if audit is not None:
+            audit("tool", SEARCH_KNOWLEDGE, query=query, result=result)
         logger.info(
             "tool={} query={!r} found={} top_score={}",
             SEARCH_KNOWLEDGE,

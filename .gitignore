@@ -13,6 +13,8 @@ __pycache__/
 venv/
 .pytest_cache/
 .ruff_cache/
+.test-tmp*/
+.tmp_*
 .coverage
 htmlcov/
 uv.lock

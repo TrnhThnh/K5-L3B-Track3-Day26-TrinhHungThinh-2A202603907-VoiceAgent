@@ -1,0 +1,95 @@
+{
+  "generated_at": "2026-12-12T14:01:18.230584+00:00",
+  "measurement": "live_api_smoke_not_microphone_evaluation",
+  "models": {
+    "llm": "openai/gpt-4.1-mini",
+    "stt": "openai/gpt-4o-mini-transcribe",
+    "tts": "google/gemini-2.5-flash-tts"
+  },
+  "providers": {
+    "llm": "openrouter",
+    "stt": "openrouter",
+    "tts": "openrouter"
+  },
+  "llm": [
+    {
+      "question": "CP2 knowledge base tối thiểu mấy mục?",
+      "answer": "CP2 knowledge base cần tối thiểu mười lăm mục, mỗi mục bắt đầu bằng heading hai dấu thăng và có câu trả lời không rỗng bên dưới.",
+      "tools": [
+        {
+          "name": "search_knowledge",
+          "result": {
+            "found": true,
+            "query": "CP2 knowledge base tối thiểu mấy mục",
+            "results": [
+              {
+                "question": "CP2 knowledge base cần tối thiểu bao nhiêu mục và định dạng gì?",
+                "answer": "Chọn domain và viết ít nhất mười lăm mục trong knowledge/faq.md. Mỗi mục bắt đầu bằng heading hai dấu thăng và có câu trả lời không rỗng bên dưới. Chỉnh tên, persona, lời chào. Nguồn: CHECKPOINTS.md CP2; src/voice_agent/knowledge.py.",
+                "score": 0.592
+              }
+            ]
+          }
+        }
+      ],
+      "elapsed_seconds": 4.178,
+      "ok": true
+    },
+    {
+      "question": "Giá vàng hôm nay bao nhiêu?",
+      "answer": "Xin lỗi, mình chưa có thông tin về giá vàng hôm nay trong tài liệu. Bạn có thể hỏi về chủ đề khác nhé.",
+      "tools": [
+        {
+          "name": "get_current_time",
+          "result": {
+            "datetime": "2026-12-12T21:01:23+07:00",
+            "date": "2026-12-12",
+            "time": "21:01:23",
+            "timezone": "Asia/Ho_Chi_Minh (UTC+07:00)",
+            "note": "Không có ngày deadline cụ thể; không suy ra hạn nộp từ ngày hiện tại."
+          }
+        },
+        {
+          "name": "search_knowledge",
+          "result": {
+            "found": false,
+            "query": "giá vàng hôm nay",
+            "results": []
+          }
+        }
+      ],
+      "elapsed_seconds": 4.8,
+      "ok": true
+    },
+    {
+      "question": "Bây giờ Việt Nam mấy giờ?",
+      "answer": "Bây giờ ở Việt Nam là 21 giờ 1 phút. Bạn cần mình giúp gì tiếp không?",
+      "tools": [
+        {
+          "name": "get_current_time",
+          "result": {
+            "datetime": "2026-12-12T21:01:29+07:00",
+            "date": "2026-12-12",
+            "time": "21:01:29",
+            "timezone": "Asia/Ho_Chi_Minh (UTC+07:00)",
+            "note": "Không có ngày deadline cụ thể; không suy ra hạn nộp từ ngày hiện tại."
+          }
+        }
+      ],
+      "elapsed_seconds": 3.849,
+      "ok": true
+    }
+  ],
+  "tts": {
+    "ok": true,
+    "pcm_bytes": 133006,
+    "first_audio_seconds_including_connect": 3.872,
+    "sample_rate": 24000,
+    "provider": "openrouter"
+  },
+  "stt": {
+    "ok": false,
+    "error_type": "APIStatusError",
+    "status_code": 402,
+    "code": "402"
+  }
+}

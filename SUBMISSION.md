@@ -64,6 +64,10 @@ muộn xem [`RULES.md`](RULES.md).
 
 ## 6. Checklist trước khi nộp
 
+Bản triển khai này kiểm tra thêm bằng chứng giọng nói trong report/voice-evaluation.csv
+và ba cấu hình trong report/voice-tuning.json. Điền từ phiên chạy thật theo docs/DEMO.md.
+Không thay trạng thái pending khi chưa đo và không dùng retrieval benchmark thay latency voice.
+
 ```bash
 ruff check . && pytest -q
 voice-agent submission-check

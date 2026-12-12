@@ -1,0 +1,5 @@
+[
+  {"profile": "baseline", "status": "pending", "session": "", "samples": 0, "mean_seconds": null, "p90_seconds": null, "correct": null, "interruptions": null, "notes": ""},
+  {"profile": "balanced", "status": "pending", "session": "", "samples": 0, "mean_seconds": null, "p90_seconds": null, "correct": null, "interruptions": null, "notes": ""},
+  {"profile": "patient", "status": "pending", "session": "", "samples": 0, "mean_seconds": null, "p90_seconds": null, "correct": null, "interruptions": null, "notes": ""}
+]

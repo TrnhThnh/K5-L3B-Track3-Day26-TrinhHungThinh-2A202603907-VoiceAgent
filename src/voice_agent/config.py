@@ -12,9 +12,10 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-LLM_PROVIDERS = ("openai", "anthropic")
-STT_PROVIDERS = ("openai", "deepgram")
-TTS_PROVIDERS = ("openai", "cartesia")
+LLM_PROVIDERS = ("openai", "anthropic", "openrouter")
+STT_PROVIDERS = ("openai", "deepgram", "openrouter")
+TTS_PROVIDERS = ("openai", "cartesia", "openrouter")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
@@ -22,6 +23,7 @@ API_KEY_ENV = {
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
     "cartesia": "CARTESIA_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
 }
 
 DEFAULT_MODELS = {
@@ -31,6 +33,9 @@ DEFAULT_MODELS = {
     ("stt", "deepgram"): "nova-3",
     ("tts", "openai"): "gpt-realtime-2.1-mini",
     ("tts", "cartesia"): "",  # để Pipecat chọn mặc định
+    ("llm", "openrouter"): "openai/gpt-4.1-mini",
+    ("stt", "openrouter"): "openai/gpt-4o-mini-transcribe",
+    ("tts", "openrouter"): "google/gemini-2.5-flash-tts",
 }
 
 PLACEHOLDER_KEYS = {"", "sk-replace_me", "replace_me"}
@@ -42,20 +47,20 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class AgentConfig:
-    agent_name: str = "Trợ lý Day 26"
+    agent_name: str = "Trợ giảng Voice Lab"
     language: str = "vi"
     greeting: str = ""
     persona: str = ""
 
     knowledge_path: Path = PROJECT_ROOT / "knowledge" / "faq.md"
     kb_top_k: int = 3
-    kb_min_score: float = 0.2
+    kb_min_score: float = 0.35
 
     llm_provider: str = "openai"
     llm_model: str = ""
     llm_base_url: str = ""
     llm_temperature: float = 0.3
-    llm_max_tokens: int = 300
+    llm_max_tokens: int = 180
 
     stt_provider: str = "openai"
     stt_model: str = ""
@@ -66,7 +71,7 @@ class AgentConfig:
     tts_speed: float = 1.0
     tts_instructions: str = ""
 
-    vad_stop_secs: float = 0.2
+    vad_stop_secs: float = 0.6
     vad_confidence: float = 0.7
     allow_interruptions: bool = True
 
@@ -84,6 +89,11 @@ class AgentConfig:
 
     def api_key(self, provider: str) -> str:
         return self.api_keys.get(provider, "")
+
+    def base_url_for(self, kind: str) -> str | None:
+        if getattr(self, f"{kind}_provider") == "openrouter":
+            return OPENROUTER_BASE_URL
+        return (self.llm_base_url or None) if kind == "llm" else None
 
     def validate(self) -> None:
         """Ném ConfigError nếu cấu hình sai. Gom hết lỗi vào một thông báo."""
@@ -105,6 +115,16 @@ class AgentConfig:
             errors.append(f"KNOWLEDGE_PATH không tồn tại: {self.knowledge_path}")
         if self.tts_provider == "cartesia" and not _looks_like_uuid(self.tts_voice):
             errors.append("TTS_VOICE với cartesia phải là voice id dạng UUID")
+        for kind in ("llm", "stt", "tts"):
+            if getattr(self, f"{kind}_provider") == "openrouter" and "/" not in self.model_for(
+                kind
+            ):
+                errors.append(f"{kind.upper()}_MODEL trên OpenRouter phải có dạng author/model")
+        if self.tts_provider == "openrouter":
+            if not self.model_for("tts").startswith("google/gemini-"):
+                errors.append("TTS OpenRouter hiện hỗ trợ Gemini TTS (PCM mono 24 kHz)")
+            if self.tts_speed != 1.0:
+                errors.append("TTS_SPEED phải là 1.0 với Gemini TTS trên OpenRouter")
 
         for provider in sorted(self.required_providers()):
             env_name = API_KEY_ENV.get(provider)
@@ -120,7 +140,7 @@ class AgentConfig:
             "agent": f"{self.agent_name} ({self.language})",
             "knowledge": str(self.knowledge_path),
             "llm": f"{self.llm_provider}:{self.model_for('llm') or 'default'}"
-            + (f" @ {self.llm_base_url}" if self.llm_base_url else ""),
+            + (f" @ {self.base_url_for('llm')}" if self.base_url_for("llm") else ""),
             "llm params": f"temperature={self.llm_temperature}, max_tokens={self.llm_max_tokens}",
             "stt": f"{self.stt_provider}:{self.model_for('stt') or 'default'}",
             "tts": f"{self.tts_provider}:{self.model_for('tts') or 'default'} "
@@ -152,26 +172,28 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         knowledge = PROJECT_ROOT / knowledge
 
     cfg = AgentConfig(
-        agent_name=get("AGENT_NAME", "Trợ lý Day 26"),
+        agent_name=get("AGENT_NAME", "Trợ giảng Voice Lab"),
         language=get("AGENT_LANGUAGE", "vi") or "vi",
         greeting=get("AGENT_GREETING"),
         persona=get("AGENT_PERSONA"),
         knowledge_path=knowledge,
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
-        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
+        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.35"), float),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),
         llm_temperature=_parse(errors, "LLM_TEMPERATURE", get("LLM_TEMPERATURE", "0.3"), float),
-        llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
+        llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "180"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
         tts_model=get("TTS_MODEL"),
-        tts_voice=get("TTS_VOICE", "marin"),
+        tts_voice=get(
+            "TTS_VOICE", "Kore" if get("TTS_PROVIDER").lower() == "openrouter" else "marin"
+        ),
         tts_speed=_parse(errors, "TTS_SPEED", get("TTS_SPEED", "1.0"), float),
         tts_instructions=get("TTS_INSTRUCTIONS"),
-        vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.2"), float),
+        vad_stop_secs=_parse(errors, "VAD_STOP_SECS", get("VAD_STOP_SECS", "0.6"), float),
         vad_confidence=_parse(errors, "VAD_CONFIDENCE", get("VAD_CONFIDENCE", "0.7"), float),
         allow_interruptions=_parse_bool(errors, "ALLOW_INTERRUPTIONS", get("ALLOW_INTERRUPTIONS")),
         api_keys={p: get(name) for p, name in API_KEY_ENV.items()},

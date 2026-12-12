@@ -1,17 +1,23 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI cho chạy voice, retrieval, benchmark, clock, latency và kiểm tra bài nộp."""
 
 from __future__ import annotations
 
 import argparse
+import glob
+import json
 import os
 import re
 import subprocess
 import sys
 
-from .config import PROJECT_ROOT, ConfigError, load_config
+from .config import OPENROUTER_BASE_URL, PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
+from .evidence import tuning_evidence, voice_evidence
 from .knowledge import KnowledgeBase
+from .latency import latency_summary
+from .profiles import VOICE_PROFILES
 from .tools import search_knowledge
+from .transcript import read_transcript
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
 
@@ -76,6 +82,10 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
             "https://api.cartesia.ai/voices",
             {"X-API-Key": key, "Cartesia-Version": "2025-04-16"},
         ),
+        "openrouter": (
+            OPENROUTER_BASE_URL + "/key",
+            {"Authorization": f"Bearer {key}"},
+        ),
     }
     url, headers = requests[provider]
     try:
@@ -88,6 +98,8 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
         return False, f"key bị từ chối (HTTP {status})"
     if status == 429:
         return False, "hết quota / bị giới hạn (HTTP 429)"
+    if status == 402:
+        return False, "không đủ credit (HTTP 402)"
     return False, f"HTTP {status}"
 
 
@@ -101,6 +113,35 @@ def cmd_ask(args: argparse.Namespace) -> int:
     for hit in result["results"]:
         print(f"[{hit['score']:.2f}] {hit['question']}\n       {hit['answer'][:160]}")
     return 0
+
+
+def cmd_clock(args: argparse.Namespace) -> int:
+    from .clock_tool import get_current_time
+
+    print(json.dumps(get_current_time(), ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_benchmark(args: argparse.Namespace) -> int:
+    from pathlib import Path
+
+    from .benchmark import benchmark
+
+    print(json.dumps(benchmark(Path(args.output)), ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    paths = sorted({p for pattern in args.paths for p in glob.glob(pattern)})
+    if not paths:
+        print("Không tìm thấy transcript. Chạy một phiên voice trước.")
+        return 1
+    from pathlib import Path
+
+    records = [row for path in paths for row in read_transcript(Path(path))]
+    summary = latency_summary(records)
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0 if summary["count"] else 1
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
@@ -120,13 +161,15 @@ def cmd_eval(args: argparse.Namespace) -> int:
 def cmd_run(args: argparse.Namespace) -> int:
     """Chạy Pipecat runner. Runner cần ``bot()`` nằm trong module __main__."""
     try:
-        load_config().validate()
+        load_config()  # nạp .env trước khi áp dụng profile được chọn rõ ràng
+        run_env = {**os.environ, **VOICE_PROFILES.get(args.profile, {})}
+        load_config(run_env).validate()
     except ConfigError as exc:
         print(f"✗ {exc}\nSửa .env rồi chạy lại (kiểm tra bằng: voice-agent check).")
         return 1
     cmd = [sys.executable, "-m", "voice_agent.bot", "--host", args.host, "--port", str(args.port)]
     print(f"→ Mở trình duyệt: http://localhost:{args.port}/client  (Ctrl+C để dừng)")
-    return subprocess.call(cmd, env=os.environ.copy())
+    return subprocess.call(cmd, env=run_env)
 
 
 def has_video_link(text: str) -> bool:
@@ -168,6 +211,12 @@ def submission_checks() -> list[tuple[str, bool, str]]:
             )
         )
         cases = load_cases(EVAL_PATH)
+        voice_ok, voice_detail = voice_evidence(PROJECT_ROOT / "report/voice-evaluation.csv", cases)
+        checks.append(("Có đánh giá giọng nói thực tế đủ bộ câu hỏi", voice_ok, voice_detail))
+        tuning_ok, tuning_detail = tuning_evidence(PROJECT_ROOT / "report/voice-tuning.json")
+        checks.append(
+            ("Có tuning giọng nói 3 profile, mỗi profile ≥ 5 câu", tuning_ok, tuning_detail)
+        )
         out_of_scope = sum(c.expect is None for c in cases)
         checks.append(
             (
@@ -202,6 +251,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="voice-agent", description="Day 26 Voice Agent hỏi đáp")
     sub = parser.add_subparsers(dest="command", required=True)
 
+    sub.add_parser("clock", help="Thử tool giờ Việt Nam (offline)").set_defaults(func=cmd_clock)
+    bench = sub.add_parser("benchmark", help="So sánh 3 ngưỡng retrieval offline")
+    bench.add_argument("--output", default=str(PROJECT_ROOT / "report/offline-results.json"))
+    bench.set_defaults(func=cmd_benchmark)
+    latency = sub.add_parser("latency", help="Latency trung bình và p90 từ transcript JSONL")
+    latency.add_argument("paths", nargs="+", help="File hoặc glob logs/transcript-*.jsonl")
+    latency.set_defaults(func=cmd_latency)
+
     check = sub.add_parser("check", help="Kiểm tra .env, API key, knowledge base")
     check.add_argument("--online", action="store_true", help="Gọi thử API để xác nhận key")
     check.set_defaults(func=cmd_check)
@@ -217,6 +274,7 @@ def build_parser() -> argparse.ArgumentParser:
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")
     run.add_argument("--port", type=int, default=7860)
+    run.add_argument("--profile", choices=sorted(VOICE_PROFILES), default=None)
     run.set_defaults(func=cmd_run)
 
     sub.add_parser("submission-check", help="Checklist trước khi nộp bài").set_defaults(

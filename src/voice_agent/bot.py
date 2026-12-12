@@ -29,8 +29,10 @@ from pipecat.transports.base_transport import BaseTransport, TransportParams
 from pipecat.turns.user_mute.always_user_mute_strategy import AlwaysUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
+from .clock_tool import CURRENT_TIME, current_time_schema, make_clock_handler
 from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
+from .latency_observer import TurnLatencyObserver
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
@@ -40,15 +42,32 @@ from .transcript import TranscriptLogger
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):
     session_id = uuid.uuid4().hex[:8]
     transcript = TranscriptLogger(session_id)
+    transcript.write(
+        "system",
+        "session_config",
+        config={
+            "llm_model": cfg.model_for("llm"),
+            "stt_model": cfg.model_for("stt"),
+            "tts_model": cfg.model_for("tts"),
+            "tts_voice": cfg.tts_voice,
+            "vad_stop_secs": cfg.vad_stop_secs,
+            "kb_min_score": cfg.kb_min_score,
+            "llm_max_tokens": cfg.llm_max_tokens,
+            "allow_interruptions": cfg.allow_interruptions,
+        },
+    )
     kb = KnowledgeBase.from_file(cfg.knowledge_path)
     logger.info("Session {} | KB {} mục | {}", session_id, len(kb), cfg.summary())
 
     stt = build_stt(cfg)
     llm = build_llm(cfg, build_system_prompt(cfg))
     tts = build_tts(cfg)
-    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
+    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg, transcript.write))
+    llm.register_function(CURRENT_TIME, make_clock_handler(transcript.write))
 
-    context = LLMContext(tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]))
+    context = LLMContext(
+        tools=ToolsSchema(standard_tools=[knowledge_tool_schema(), current_time_schema()])
+    )
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
@@ -74,6 +93,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         pipeline,
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
+        observers=[TurnLatencyObserver(transcript)],
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
@@ -122,6 +142,9 @@ async def bot(runner_args: RunnerArguments):
 
 
 if __name__ == "__main__":
+    from .cli import _use_utf8_output
+
+    _use_utf8_output()
     # Pipecat runner nạp .env với override=True khi import, làm mất biến đặt trên dòng lệnh
     # (vd: KNOWLEDGE_PATH=... voice-agent run). Khôi phục để biến shell luôn được ưu tiên.
     shell_env = dict(os.environ)
